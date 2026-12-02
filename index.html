@@ -5,13 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <title>CINESCAPE</title>
+  <link rel="icon" type="image/png" href="/favIcon.png" />
+  <link rel="apple-touch-icon" href="/favIcon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
+  <!-- style critique : cache l'app avant que intro.css (charge par JS) n'arrive, evite le flash du plan 2D -->
+  <style>
+    html, body.intro { background: #000; }
+    body.intro .app { opacity: 0 !important; pointer-events: none; transition: none; }
+  </style>
 </head>
 <body class="plan intro">
   <canvas id="scene"></canvas>
+
+  <!-- fausse dynamic island (mobile) pendant le paiement -->
+  <div class="island" id="island" aria-hidden="true">
+    <svg class="isl-face" viewBox="0 0 64 64">
+      <g class="isl-brackets"><path d="M6 20V12a6 6 0 0 1 6-6h8"/><path d="M44 6h8a6 6 0 0 1 6 6v8"/><path d="M58 44v8a6 6 0 0 1-6 6h-8"/><path d="M20 58h-8a6 6 0 0 1-6-6v-8"/></g>
+      <circle class="isl-ring" cx="32" cy="32" r="27"/>
+      <g class="isl-feat"><path d="M22 24v4"/><path d="M42 24v4"/><path d="M32 24v11h-3"/><path d="M24 42c4.5 4 11.5 4 16 0"/></g>
+    </svg>
+  </div>
 
   <!-- APP -->
   <div id="app" class="app mode-plan">
@@ -103,14 +119,25 @@
         <div class="pay-amount" id="pay-amount"></div>
 
         <div class="pay-card-wrap">
+          <span class="pc-waves" aria-hidden="true"><b></b></span>
+          <i class="pc-shadow" aria-hidden="true"></i>
           <div class="pay-card" id="pay-card">
             <div class="pc-face pc-front">
-              <div class="pc-top"><span class="pc-name">CINESCAPE</span><span class="pc-chip"></span></div>
+              <i class="pc-glare" aria-hidden="true"></i>
+              <div class="pc-dots" id="pc-dots" aria-hidden="true"></div>
+              <div class="pc-top"><span class="pc-name">CINESCAPE</span><svg class="pc-nfc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5a8 8 0 0 1 0 11M10.5 4a12 12 0 0 1 0 16M14 1.8a16 16 0 0 1 0 20.4"/></svg></div>
+              <span class="pc-chip"></span>
               <div class="pc-bottom"><span>•••• 4021</span><span class="pc-net"><i></i><i></i></span></div>
             </div>
-            <div class="pc-face pc-back"><i class="pc-stripe"></i><i class="pc-sign"></i></div>
           </div>
-          <span class="pc-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="pc-status" aria-live="polite">
+          <svg class="pcs-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="pcs-ring" cx="12" cy="12" r="10.5"/>
+            <path class="pcs-card" d="M6.5 21V10.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V21"/>
+            <path class="pcs-check" d="M7.5 12.5l3 3 6-6.5"/>
+          </svg>
+          <span class="pcs-txt"><span class="s-idle">Carte •••• 4021</span><span class="s-proc">Paiement en cours…</span><span class="s-ok">Paiement accepté</span></span>
         </div>
 
         <div class="pay-group">

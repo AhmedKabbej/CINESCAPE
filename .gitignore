@@ -1,0 +1,9 @@
+# dependances (reinstallees avec npm install)
+node_modules/
+
+# fichiers systeme macOS
+.DS_Store
+
+# divers
+*.log
+.vite/

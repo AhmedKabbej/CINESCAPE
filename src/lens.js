@@ -1,5 +1,6 @@
-// objectif photo en svg pour l'intro (inspi Braun)
-// graduations, lamelles du diaphragme, echelle f/ et led verte
+// objectif en svg pour l'intro
+// style minimal / suisse / camera grand format : traits fins, aplats noirs,
+// typo mono gravee, une seule couleur d'accent
 const R_GLASS = 70;
 const BLADES = 9;
 const FSTOPS = ['1.4', '2', '2.8', '4', '5.6', '8', '11', '16'];
@@ -14,60 +15,72 @@ function arc(r, a0, a1) {
   const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1);
   return `M${f(x0)},${f(y0)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${f(x1)},${f(y1)}`;
 }
+const line = (r0, r1, a, cls = '') => {
+  const [x0, y0] = P(r0, a), [x1, y1] = P(r1, a);
+  return `<line${cls ? ` class="${cls}"` : ''} x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`;
+};
 
 export function createLens({ hud = false } = {}) {
+  const id = uid++;
   const wrap = document.createElement('span');
   wrap.className = 'lens';
 
-  // petits traits autour
+  // bague de mise au point : graduations fines, une longue tous les 10
   let ticks = '';
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * 360;
-    const r0 = i % 8 === 0 ? 86 : 90;
-    const [x0, y0] = P(r0, a), [x1, y1] = P(97, a);
-    ticks += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`;
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * 360 - 90;
+    ticks += line(i % 10 === 0 ? 93 : 97, 102, a, i % 10 === 0 ? 'major' : '');
   }
   const blades = Array.from({ length: BLADES }, () => '<path class="blade"/>').join('');
 
-  // echelle des f/ (seulement sur le gros objectif)
+  // gravure sur la bague avant (seulement sur le gros objectif)
+  const engraving = hud ? `
+    <path id="lt-${id}" d="M-82,0 A82,82 0 0 1 82,0" fill="none"/>
+    <path id="lb-${id}" d="M-88,0 A88,88 0 0 0 88,0" fill="none"/>
+    <text class="engr"><textPath href="#lt-${id}" startOffset="50%">CINESCAPE 70</textPath></text>
+    <text class="engr"><textPath href="#lb-${id}" startOffset="50%">1:2.8  F=80MM  Ø140</textPath></text>` : '';
+
+  // echelle des f/
   let scale = '';
   if (hud) {
     FSTOPS.forEach((s, i) => {
       const a = SCALE_FROM + (i / (FSTOPS.length - 1)) * (SCALE_TO - SCALE_FROM);
-      const [x0, y0] = P(116, a), [x1, y1] = P(121, a);
       const [tx, ty] = P(131, a);
-      scale += `<line class="sc-tick" x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`;
+      scale += line(118, 123, a, 'sc-tick');
       scale += `<text class="sc-num" x="${f(tx)}" y="${f(ty)}">${s}</text>`;
     });
   }
+  const [px, py] = P(118, 38), lx = px + 5.5, ly = py - 2;
 
   wrap.innerHTML = `
   <svg class="lens-svg" viewBox="${hud ? '-150 -150 300 300' : '-106 -106 212 212'}" aria-hidden="true">
-    <defs><clipPath id="lc-${uid}"><circle r="${R_GLASS}"/></clipPath></defs>
+    <defs><clipPath id="lc-${id}"><circle r="${R_GLASS}"/></clipPath></defs>
     ${hud ? `
     <g class="lens-scale">
-      <path class="sc-base" d="${arc(116, SCALE_FROM - 8, SCALE_TO + 8)}"/>
       ${scale}
-      <text class="sc-label" x="0" y="-142">ouverture</text>
+      <path class="sc-base" d="${arc(118, SCALE_FROM - 8, SCALE_TO + 8)}"/>
+      <text class="sc-label" x="0" y="-141">DIAPHRAGME</text>
+      <circle class="sc-track" r="110"/>
       <path class="sc-progress" d="${arc(110, 0.01, 359.99)}" pathLength="100"/>
-      <g class="sc-index"><polygon points="108,0 101,-4 101,4"/></g>
-      <circle class="power" cx="${f(P(116, 38)[0])}" cy="${f(P(116, 38)[1])}" r="3.2"/>
-      <text class="sc-label small" x="${f(P(130, 38)[0])}" y="${f(P(130, 38)[1]) + 2}" text-anchor="start">prêt</text>
+      <g class="sc-index"><polygon points="117,0 112,-2.6 112,2.6"/></g>
+      <rect class="power" x="${f(px - 2.5)}" y="${f(py - 2.5)}" width="5" height="5"/>
+      <text class="sc-label small" x="${f(lx)}" y="${f(ly + 2)}" text-anchor="start">PRÊT</text>
     </g>` : ''}
     <circle class="body" r="104"/>
     <g class="ticks">${ticks}</g>
-    <circle class="barrel" r="84"/>
-    <circle class="barrel-line" r="79"/>
-    <circle class="index-dot" cx="0" cy="-${hud ? 100.5 : 100.5}" r="2.2"/>
-    <g class="glass" clip-path="url(#lc-${uid})">
+    <circle class="ring" r="91"/>
+    ${engraving}
+    <circle class="ring" r="76"/>
+    <rect class="index-dot" x="-0.6" y="-103" width="1.2" height="10"/>
+    <g class="glass" clip-path="url(#lc-${id})">
       <circle class="glass-bg" r="${R_GLASS}"/>
-      <circle class="glass-ring" r="40"/>
-      <circle class="glass-ring" r="22"/>
+      <circle class="glass-ring" r="52"/>
+      <circle class="glass-ring" r="30"/>
+      <path class="glass-glint" d="${arc(60, -150, -115)}"/>
     </g>
-    <g class="iris" clip-path="url(#lc-${uid})">${blades}</g>
+    <g class="iris" clip-path="url(#lc-${id})">${blades}</g>
     <circle class="rim" r="${R_GLASS}"/>
   </svg>`;
-  uid++;
 
   const paths = [...wrap.querySelectorAll('.blade')];
   const index = wrap.querySelector('.sc-index');

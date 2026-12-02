@@ -312,6 +312,26 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
 
   const modal = $('modal');
   const paySheet = modal.querySelector('.pay-sheet');
+
+  // motif de points en arcs (facon carte Apple Cash), genere une fois
+  (() => {
+    const W = 300, H = 189, cx = W / 2, cy = H + 18;
+    let dots = '';
+    for (let k = 0; k < 11; k++) {
+      const r = 26 + k * 19;
+      const n = Math.round((Math.PI * r) / 13);
+      const size = 2.2 + Math.sin((k / 10) * Math.PI) * 2.6; // plus gros au milieu
+      for (let j = 0; j <= n; j++) {
+        const a = Math.PI + (j / n) * Math.PI;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        if (x < -4 || x > W + 4 || y < -4) continue;
+        const hue = 140 + (Math.abs(j / n - 0.5) * 2) * 40; // vert au centre, turquoise sur les bords
+        dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${size.toFixed(2)}" style="--k:${k};fill:hsl(${hue.toFixed(0)} 70% 60%)"/>`;
+      }
+    }
+    $('pc-dots').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${dots}</svg>`;
+  })();
+
   const extrasEl = $('pay-extras');
   let pending = null;
 
@@ -416,11 +436,10 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
       <div class="tk-top">
         <div class="tk-photo">
           <img src="/loader/${vip ? 'seat' : 'screen'}.jpg" alt="">
-          <span class="tk-meta tl"><i class="rec"></i>${SHOW.cinema} · Salle ${pad(SHOW.hall)}</span>
-          <span class="tk-meta tr">N° ${pad(i + 1)}/${pad(n)}</span>
+          <span class="tk-meta tl">${SHOW.cinema}</span>
+          <span class="tk-meta tr">${n > 1 ? `${i + 1} sur ${n}` : `Salle ${pad(SHOW.hall)}`}</span>
           <span class="tk-meta bl">${vip ? 'Loge VIP · Velours noir' : 'Parterre · Écran courbe 18 m'}</span>
         </div>
-        <div class="tk-leds" aria-hidden="true"></div>
         <div class="tk-body">
           <div class="tk-title">${SHOW.title}</div>
           <div class="tk-sub">${SHOW.dayLong} · ${SHOW.version} · ${SHOW.sound}</div>
@@ -531,8 +550,20 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
     if (!pending) return;
     paySheet.classList.add('processing');
     setStep(1, true);
+    // dynamic island (mobile) : pilule -> carre avec scan du visage
+    const island = $('island');
+    const mobile = matchMedia('(max-width: 899px)').matches;
+    if (mobile) {
+      island.className = 'island on';
+      setTimeout(() => island.classList.add('big', 'scan'), 180);
+    }
     setTimeout(() => {
       paySheet.classList.replace('processing', 'paid');
+      if (mobile) {
+        island.classList.replace('scan', 'ok');
+        setTimeout(() => island.classList.remove('big'), 1000);       // se referme en pilule
+        setTimeout(() => island.classList.remove('on', 'ok'), 1450);  // puis disparait
+      }
       store.book();
       const { sel } = pending;
       const ex = chosenExtras();

@@ -1,5 +1,7 @@
 # CINESCAPE - réservation de places de ciné en 3D
 
+<p align="center"><img src="docs/pov.gif" alt="CINESCAPE — POV" width="100%" /></p>
+
 Projet front : une salle de cinéma modélisée dans Blender (éclairage baké avec Cycles) et affichée en temps réel avec Three.js. On peut choisir ses places sur un plan 2D ou directement dans la salle en 3D, puis payer et récupérer ses billets.
 
 ## Lancer le projet
@@ -48,14 +50,29 @@ Ce qu'il reste à faire pour une vraie mise en place :
 - envoyer la réservation au back au moment du paiement (`store.book()` dans `ui.js`)
 - compresser le modèle GLB (meshopt ou draco) pour qu'il charge plus vite
 
+## Améliorations visuelles possibles
+
+<table>
+  <tr>
+    <th width="50%">Salle 1</th>
+    <th width="50%">Salle 2</th>
+  </tr>
+  <tr>
+    <td><img src="docs/ameliorations/salle_1.png" alt="Salle 1" /></td>
+    <td><img src="docs/ameliorations/salle_2.png" alt="Salle 2" /></td>
+  </tr>
+  <tr>
+    <td><sub>Écran : courbe<br>Murs : liserés LED<br>Allée : balisée</sub></td>
+    <td><sub>Écran : très large<br>Murs : lames rétroéclairées<br>Scène : éclairée</sub></td>
+  </tr>
+</table>
+
 ## Crédits / inspiration
 
 Le projet est inspiré d'un concept de réservation de places de cinéma immersive, une collab entre :
 
 - **Charles Postiaux** pour l'animation de l'UI : [LinkedIn](https://www.linkedin.com/in/charles-postiaux/?locale=fr)
 - **Sabbir Ahamed**, product designer (UX, fintech, SaaS) : [LinkedIn](https://www.linkedin.com/in/sabbir-ahamed-10r/)
-
-L'idée qui m'a plu : montrer la place en 3D juste avant de payer pour enlever le doute (« est-ce que je vais bien voir ? »), ce qui rassure l'utilisateur et aide à la conversion.
 
 ## Modèle Blender
 

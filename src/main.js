@@ -619,10 +619,18 @@ const clock = new THREE.Timer();
 const tmpQ = new THREE.Quaternion();
 const eul = new THREE.Euler(0, 0, 0, 'YXZ');
 
+// economie batterie : quand la popup paiement / billets couvre la salle (floutee derriere),
+// on fige le rendu une fois le fondu termine. Ca reprend des que la popup se ferme.
+const modalEl = document.getElementById('modal');
+let modalSince = -1;
+
 function tick() {
+  requestAnimationFrame(tick);
   clock.update();
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.getElapsed();
+  if (modalEl?.classList.contains('on')) { if (modalSince < 0) modalSince = t; } else modalSince = -1;
+  if (modalSince >= 0 && t - modalSince > 0.6 && !rig.tween) return; // salle cachee : on ne redessine plus
   beamUniforms.uTime.value = t;
   if (screenMat) screenMat.uniforms.uTime.value = t;
   updateMovie(dt);
@@ -647,7 +655,6 @@ function tick() {
   markers.children.forEach((m, i) => { if (m.isSprite) m.position.y = m.userData.base + Math.sin(t * 2 + i) * 0.05; });
 
   composer.render(dt);
-  requestAnimationFrame(tick);
 }
 tick();
 

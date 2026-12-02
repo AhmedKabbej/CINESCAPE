@@ -38,7 +38,7 @@ body.intro .app, body.cine .app { opacity: 0; pointer-events: none; }
 @keyframes pulse { 50% { opacity: .25; } }
 .i-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.06); z-index: 5; }
 .i-progress span { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: var(--ink); }
-.i-skip { position: absolute; z-index: 6; right: 24px; bottom: 54px; padding: 8px 15px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--ink); font: 500 13px/1 var(--text); letter-spacing: -.01em; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); opacity: 0; transition: background .2s; border: 0; cursor: pointer; }
+.i-skip { position: absolute; z-index: 6; right: 24px; bottom: 54px; padding: 8px 15px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--ink); font: 500 13px/1 var(--text); letter-spacing: -.01em; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); opacity: 0; transition: background .2s; border: 0; cursor: pointer; }
 .i-skip:hover { background: rgba(255,255,255,.18); }
 
 .act { position: absolute; inset: 0; pointer-events: none; }
@@ -77,7 +77,7 @@ body.intro .app, body.cine .app { opacity: 0; pointer-events: none; }
 .i-card.duo img { filter: grayscale(1) contrast(1.15) brightness(1.05); }
 .i-card.duo::after { content: ""; position: absolute; inset: 0; background: var(--tint, var(--o)); mix-blend-mode: multiply; pointer-events: none; }
 .i-card.bw img { filter: grayscale(1) contrast(1.15); }
-.i-card figcaption { position: absolute; left: 10px; bottom: 9px; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 500 10.5px/1.2 var(--text); letter-spacing: -.005em; color: #fff; z-index: 2; }
+.i-card figcaption { position: absolute; left: 10px; bottom: 9px; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 500 10.5px/1.2 var(--text); letter-spacing: -.005em; color: #fff; z-index: 2; }
 
 /* mot final */
 .final { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vw; }
@@ -88,27 +88,32 @@ body.intro .app, body.cine .app { opacity: 0; pointer-events: none; }
 .final-lens .lens-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 .05em .18em rgba(0,0,0,.8)); }
 .final-sub { font: 500 clamp(17px, 1.7vw, 24px)/1.2 var(--text); letter-spacing: -.015em; color: var(--grey); }
 
-/* objectif */
-.lens { display: inline-block; position: relative; }
-.lens-svg .body { fill: #2c2c2e; }
-.lens-svg .ticks line { stroke: #636366; stroke-width: .6; }
-.lens-svg .barrel { fill: #1c1c1e; }
-.lens-svg .barrel-line { fill: none; stroke: #3a3a3c; stroke-width: .8; }
+/* objectif : minimal / suisse / grand format
+   aplats noirs, filets fins, gravure mono, un seul accent */
+.lens { display: inline-block; position: relative; --hair: rgba(255,255,255,.55); --hair2: rgba(255,255,255,.85); }
+.lens-svg { overflow: visible; letter-spacing: 0; }
+.lens-svg .body { fill: #0a0a0b; stroke: var(--hair2); stroke-width: .9; }
+.lens-svg .ticks line { stroke: #6e6e73; stroke-width: .45; }
+.lens-svg .ticks line.major { stroke: #fff; stroke-width: .7; }
+.lens-svg .ring { fill: none; stroke: var(--hair); stroke-width: .6; }
+.lens-svg .engr { font: 500 5.6px/1 var(--mono); fill: #c7c7cc; letter-spacing: .32em; text-anchor: middle; }
 .lens-svg .index-dot { fill: var(--o); }
-.lens-svg .glass-bg { fill: #050505; }
-.lens-svg .glass-ring { fill: none; stroke: #1c1c1e; stroke-width: 1; }
-.lens-svg .blade { fill: #8e8e93; stroke: #2c2c2e; stroke-width: .9; }
-.lens-svg .rim { fill: none; stroke: #111; stroke-width: 2; }
-.lens-scale .sc-base { fill: none; stroke: #48484a; stroke-width: .8; stroke-dasharray: 300; }
-.lens-scale .sc-tick { stroke: #8e8e93; stroke-width: .8; }
-.lens-scale .sc-num { font: 500 7.5px/1 var(--text); fill: #a1a1a6; text-anchor: middle; dominant-baseline: middle; letter-spacing: -.01em; }
-.lens-scale .sc-label { font: 500 6.5px/1 var(--text); fill: #636366; text-anchor: middle; letter-spacing: .02em; }
-.lens-scale .sc-label.small { font-size: 6px; }
-.lens-scale .sc-progress { fill: none; stroke: var(--o); stroke-width: .8; transition: opacity .6s; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); stroke-linecap: round; }
-.lens-scale.ready .sc-progress { opacity: 0; }
+.lens-svg .glass-bg { fill: #000; }
+.lens-svg .glass-ring { fill: none; stroke: rgba(255,255,255,.12); stroke-width: .5; }
+.lens-svg .glass-glint { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 1.2; stroke-linecap: butt; }
+.lens-svg .blade { fill: #0e0e10; stroke: var(--hair2); stroke-width: .6; stroke-linejoin: round; }
+.lens-svg .rim { fill: none; stroke: #fff; stroke-width: 1; }
+.lens-scale .sc-base { fill: none; stroke: #8e8e93; stroke-width: .5; stroke-dasharray: 300; }
+.lens-scale .sc-tick { stroke: #fff; stroke-width: .5; }
+.lens-scale .sc-num { font: 500 6.2px/1 var(--mono); fill: #f5f5f7; text-anchor: middle; dominant-baseline: middle; }
+.lens-scale .sc-label { font: 500 5.2px/1 var(--mono); fill: #a1a1a6; text-anchor: middle; letter-spacing: .28em; }
+.lens-scale .sc-label.small { font-size: 5px; text-anchor: start; dominant-baseline: middle; }
+.lens-scale .sc-track { fill: none; stroke: rgba(255,255,255,.18); stroke-width: .5; transition: opacity .6s; }
+.lens-scale .sc-progress { fill: none; stroke: var(--ink); stroke-width: .7; transition: opacity .6s; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); stroke-linecap: butt; }
+.lens-scale.ready .sc-progress, .lens-scale.ready .sc-track { opacity: 0; }
 .lens-scale .sc-index polygon { fill: var(--o); }
-.lens-scale .power { fill: #2c2c2e; stroke: #48484a; stroke-width: .6; transition: fill .4s, filter .4s; }
-.lens-scale .power.on { fill: #30d158; stroke: #30d158; filter: drop-shadow(0 0 3px #30d158); }
+.lens-scale .power { fill: none; stroke: #c7c7cc; stroke-width: .6; transition: fill .3s, stroke .3s; }
+.lens-scale .power.on { fill: var(--ink); stroke: var(--ink); }
 .final-lens .lens-svg { left: -22%; top: -22%; width: 144%; height: 144%; filter: none; }
 .final-status { position: absolute; left: 50%; bottom: 12vh; transform: translateX(-50%); opacity: 0; white-space: nowrap; }
 .final-status b { color: var(--ink); }
