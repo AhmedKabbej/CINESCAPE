@@ -1,6 +1,6 @@
 // infos de la seance, utilisees dans le header, le paiement et les billets
 export const SHOW = {
-  cinema: 'Cinescape',
+  cinema: 'Pathé', // le cinema (Cinescape = le nom de l'experience)
   title: 'Horizon Noir',
   dayShort: 'Ven. 18 déc',
   dayLong: 'Ven. 18 déc. 2026',

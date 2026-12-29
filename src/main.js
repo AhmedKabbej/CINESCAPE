@@ -48,7 +48,8 @@ const POVS = {
 };
 
 // ========== CHARGEMENT DU MODELE ==========
-const intro = createIntro({ onReveal: startCinematic, onDone: () => {} });
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const intro = createIntro({ onReveal: startCinematic, onSkip: skipCinematic, onDone: () => {} });
 let fakeP = 0;
 const fake = setInterval(() => intro.setProgress(Math.min((fakeP += 1.2), 28)), 120);
 
@@ -56,7 +57,7 @@ const EMISSIVE = {
   // leds des murs : j'ai baisse un peu (a 3.0 ca faisait des taches partout)
   Wall_Left_LEDDots: new THREE.Color(1.0, 0.36, 0.07).multiplyScalar(2.3),
   Wall_Right_LEDDots: new THREE.Color(1.0, 0.36, 0.07).multiplyScalar(2.3),
-  Aisle_StepLights: new THREE.Color(1.8, 1.95, 2.25), // au dessus du seuil mais pas trop fort
+  Aisle_StepLights: new THREE.Color(2.3, 1.75, 1.2), // ambre comme les LED, au dessus du seuil mais pas trop fort
   Barrier_Cap: new THREE.Color(0.95, 0.89, 0.8), // juste en dessous du seuil pour pas avoir de halo
   Stage_Curve_Wall: new THREE.Color(0.9, 0.84, 0.76),
   Booth_Window: new THREE.Color(2.2, 2.3, 2.6),
@@ -86,7 +87,7 @@ new GLTFLoader().load(
   (err) => {
     console.error('[CINESCAPE] GLB introuvable :', err);
     clearInterval(fake);
-    intro.fail('Impossible de charger la salle 3D (public/models/cinescape_hall.glb)');
+    intro.fail('La salle n’a pas pu se charger. Vérifiez votre connexion.', { retry: true });
   }
 );
 
@@ -186,7 +187,7 @@ function setupHall(root) {
     // si l'UI plante on garde quand meme la 3D
     console.error('[CINESCAPE] Interface incomplète (élément HTML manquant ?) :', err);
     ui = { setMode() {}, toast() {}, select: () => false, redrawPlan() {}, update() {} };
-    showFatalBanner('Interface incomplète : un élément HTML attendu par ui.js est introuvable. Détails dans la console.');
+    showFatalBanner('Une partie de l’interface n’a pas pu s’afficher. Rechargez la page.');
   }
   refreshSeats();
   setCameraInstant(CINE_START);
@@ -194,8 +195,9 @@ function setupHall(root) {
 
 function showFatalBanner(msg) {
   const b = document.createElement('div');
+  b.className = 'fatal';
+  b.setAttribute('role', 'alert');
   b.textContent = msg;
-  b.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:200;background:#ff453a;color:#fff;padding:10px 16px;border-radius:999px;font:500 13px -apple-system,Inter,sans-serif;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)';
   document.body.append(b);
 }
 
@@ -209,8 +211,14 @@ function startCinematic() {
   rig.mode = 'still';
   setTimeout(() => {
     const p = POVS.overview;
-    flyTo(p.pos, p.target, p.fov, () => { enterOrbit(p.target); document.body.classList.remove('cine'); goPlan(); }, 4.2, 1.2);
+    flyTo(p.pos, p.target, p.fov, () => { enterOrbit(p.target); document.body.classList.remove('cine'); goPlan(); }, 3.2, 1.2);
   }, 250);
+}
+// bouton Passer : on arrive directement sur le plan, sans le vol de camera
+function skipCinematic() {
+  document.body.classList.remove('cine');
+  setCameraInstant(POVS.overview);
+  goPlan();
 }
 
 // ========== ECRAN + FAISCEAU + POUSSIERE ==========
@@ -397,16 +405,16 @@ function updateMovie(dt) {
   bloom.strength = BLOOM_BASE + movie * 0.15;
 }
 
-// halo bleu + etiquette au dessus des places choisies
+// halo ambre + etiquette au dessus des places choisies
 const markers = new THREE.Group();
 function addSelectionMarkers() { scene.add(markers); }
 function labelTexture(text) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = '#0a6cff'; // meme bleu que dans le css
+  g.fillStyle = '#ff9f0a'; // meme ambre que dans le css
   g.beginPath(); g.roundRect(8, 8, 112, 48, 24); g.fill();
-  g.fillStyle = '#fff'; g.font = '600 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#000'; g.font = '600 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 64, 33);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -415,7 +423,7 @@ const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(90,150,255,1)'); gr.addColorStop(1, 'rgba(90,150,255,0)');
+  gr.addColorStop(0, 'rgba(255,159,10,1)'); gr.addColorStop(1, 'rgba(255,120,10,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 })();
@@ -443,9 +451,9 @@ function updateMarkers() {
 const C_FREE = new THREE.Color(1, 1, 1);
 const C_VIP = new THREE.Color(1.08, 1.0, 0.92);
 const C_TAKEN = new THREE.Color(0.22, 0.22, 0.24);
-const C_YOURS = new THREE.Color(0.35, 0.75, 3.2);
+const C_YOURS = new THREE.Color(3.2, 1.55, 0.2);
 const C_HOVER = new THREE.Color(1.9, 1.75, 1.5);
-const C_PREVIEW = new THREE.Color(0.7, 1.0, 2.0);
+const C_PREVIEW = new THREE.Color(2.1, 1.35, 0.55);
 let hoverIds = [];
 
 function refreshSeats() {
@@ -496,6 +504,7 @@ function flyTo(pos, target, fov, then, duration = 1.7, liftOverride) {
   const from = { pos: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
   const to = { pos: pos.clone(), q: lookQuat(pos, target), fov };
   const lift = liftOverride ?? Math.min(6, from.pos.distanceTo(to.pos) * 0.25);
+  if (REDUCE) duration = 0.001; // reglage "reduire les animations" : pas de vol de camera
   rig.tween = { t: 0, duration, from, to, lift, then };
   rig.mode = 'tween';
 }

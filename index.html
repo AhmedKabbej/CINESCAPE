@@ -7,9 +7,7 @@
   <title>CINESCAPE</title>
   <link rel="icon" type="image/png" href="/favIcon.png" />
   <link rel="apple-touch-icon" href="/favIcon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/loader/bg_poster.jpg" />
   <link rel="stylesheet" href="/src/style.css" />
   <!-- style critique : cache l'app avant que intro.css (charge par JS) n'arrive, evite le flash du plan 2D -->
   <style>
@@ -101,103 +99,106 @@
       </div>
     </footer>
 
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="fov-hud" id="fov-hud" aria-live="polite"></div>
 
     <div class="modal" id="modal" data-step="pay" role="dialog" aria-modal="true" aria-labelledby="pay-amount-label" aria-hidden="true">
       <!-- popup paiement -->
       <div class="pay-sheet">
-        <div class="pay-head">
-          <button class="pay-x" id="pay-cancel" aria-label="Annuler">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-          </button>
-          <span class="pay-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/></svg>Paiement</span>
-          <span class="pay-x ghost"></span>
+        <!-- haut : degrade chaud facon lumiere de salle -->
+        <div class="pay-hero">
+          <div class="pay-head">
+            <button class="pay-x" id="pay-cancel" aria-label="Annuler">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <span class="pay-brand">Cinescape</span>
+            <span class="pay-x ghost"></span>
+          </div>
+          <div class="pay-merchant" id="pay-amount-label">Payer Pathé</div>
+          <div class="pay-amount" id="pay-amount"></div>
+          <div class="pay-total-sub" id="pay-total-label"></div>
         </div>
+
         <div class="pay-main">
-        <div class="pay-merchant" id="pay-amount-label">Payer Cinescape</div>
-        <div class="pay-amount" id="pay-amount"></div>
-
-        <div class="pay-card-wrap">
-          <span class="pc-waves" aria-hidden="true"><b></b></span>
-          <i class="pc-shadow" aria-hidden="true"></i>
-          <div class="pay-card" id="pay-card">
-            <div class="pc-face pc-front">
-              <i class="pc-glare" aria-hidden="true"></i>
-              <div class="pc-dots" id="pc-dots" aria-hidden="true"></div>
-              <div class="pc-top"><span class="pc-name">CINESCAPE</span><svg class="pc-nfc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5a8 8 0 0 1 0 11M10.5 4a12 12 0 0 1 0 16M14 1.8a16 16 0 0 1 0 20.4"/></svg></div>
-              <span class="pc-chip"></span>
-              <div class="pc-bottom"><span>•••• 4021</span><span class="pc-net"><i></i><i></i></span></div>
+          <div class="pay-group" id="order">
+            <div class="pay-row">
+              <span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V6a1 1 0 0 1 1-1z"/></svg></span>
+              <div class="pr-txt"><small id="pay-show">Horizon Noir · Salle 3</small><b id="pay-when">Ven. 18 déc · 20:30</b></div>
             </div>
+            <button class="pay-row order-top" id="order-toggle" aria-expanded="false" aria-controls="order-more">
+              <span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12a2 2 0 0 1 2 2v7H4V6a2 2 0 0 1 2-2zM3 14h18v3a1 1 0 0 1-1 1h-1v2h-2v-2H7v2H5v-2H4a1 1 0 0 1-1-1z"/></svg></span>
+              <span class="pr-txt"><small id="pay-row-label">Places</small><b id="pay-seats"></b></span>
+              <span class="pr-more" id="order-more-label">Détail</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <div class="fold" id="order-more"><div class="fold-in">
+              <div class="order-lines" id="pay-detail"></div>
+            </div></div>
           </div>
-        </div>
-        <div class="pc-status" aria-live="polite">
-          <svg class="pcs-ico" viewBox="0 0 24 24" aria-hidden="true">
-            <circle class="pcs-ring" cx="12" cy="12" r="10.5"/>
-            <path class="pcs-card" d="M6.5 21V10.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V21"/>
-            <path class="pcs-check" d="M7.5 12.5l3 3 6-6.5"/>
-          </svg>
-          <span class="pcs-txt"><span class="s-idle">Carte •••• 4021</span><span class="s-proc">Paiement en cours…</span><span class="s-ok">Paiement accepté</span></span>
-        </div>
-
-        <div class="pay-group">
-          <div class="pay-row">
-            <span class="pr-ico" style="--c:#ff9f0a"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V6a1 1 0 0 1 1-1z"/></svg></span>
-            <div class="pr-txt"><small id="pay-show">Horizon Noir · Salle 3</small><b id="pay-when">Ven. 18 déc · 20:30</b></div>
+          <div class="pay-group">
+            <label class="pay-row">
+              <span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke-linecap="round"/></svg></span>
+              <span class="pr-txt"><b>Payer en 3 fois sans frais</b><small id="split-sub"></small></span>
+              <span class="sw"><input type="checkbox" id="opt-split"><span></span></span>
+            </label>
+            <div class="fold" id="split-fold"><div class="fold-in">
+              <ul class="split-plan" id="split-plan"></ul>
+              <p class="split-legal">Votre carte sera débitée automatiquement aux dates indiquées.</p>
+            </div></div>
           </div>
-          <div class="pay-row">
-            <span class="pr-ico" style="--c:#2f7bff"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12a2 2 0 0 1 2 2v7H4V6a2 2 0 0 1 2-2zM3 14h18v3a1 1 0 0 1-1 1h-1v2h-2v-2H7v2H5v-2H4a1 1 0 0 1-1-1z"/></svg></span>
-            <div class="pr-txt"><small id="pay-row-label">Places</small><b id="pay-seats"></b></div>
-          </div>
-          <div class="pay-row">
-            <span class="pr-ico" style="--c:#30d158"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-1.1A3.5 3.5 0 0 1 8.5 13h2a1.5 1.5 0 1 0 1.5-1.5 3.5 3.5 0 0 1-1-6.85V4h2v1.1A3.5 3.5 0 0 1 15.5 8h-2A1.5 1.5 0 1 0 12 9.5a3.5 3.5 0 0 1 1 6.85z"/></svg></span>
-            <div class="pr-txt"><small>Détail</small><b id="pay-detail"></b></div>
-          </div>
-        </div>
-
         </div>
 
         <div class="pay-opts">
-        <div class="pay-section">Votre fauteuil</div>
-        <div class="pay-group">
-          <label class="x-row">
-            <span class="pr-ico" style="--c:#ff6a2c"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.6 2.5c.4 3.1 4.9 5.2 4.9 10a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.2-5 .2 1.9 1.2 3 2.4 3.3-.7-3.2-.2-6 1.5-8.3z"/></svg></span>
-            <div class="pr-txt"><b>Siège chauffant</b><small>Prêt à 38° à votre arrivée</small></div>
-            <span class="x-price">+2,00 €<small>/ place</small></span>
-            <span class="sw"><input type="checkbox" id="opt-heat"><span></span></span>
-          </label>
-        </div>
-        <p class="pay-note">Inclinaison électrique et recharge USB-C incluses, réglables depuis l’accoudoir.</p>
-
-        <div class="pay-section">Snacks &amp; boissons</div>
-        <div class="snacks" id="pay-extras"></div>
-        <div class="fold" id="deliv-fold"><div class="fold-in">
-          <div class="deliv" role="radiogroup" aria-label="Mode de retrait">
-            <label><input type="radio" name="deliv" value="seat" checked><span>Livré à la place</span></label>
-            <label><input type="radio" name="deliv" value="counter"><span>Retrait au comptoir</span></label>
+          <div class="pay-section">Votre fauteuil</div>
+          <div class="pay-group">
+            <label class="pay-row">
+              <span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.6 2.5c.4 3.1 4.9 5.2 4.9 10a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.2-5 .2 1.9 1.2 3 2.4 3.3-.7-3.2-.2-6 1.5-8.3z"/></svg></span>
+              <span class="pr-txt"><b>Siège chauffant</b><small>Prêt à 38&nbsp;°C à votre arrivée · +2,00&nbsp;€&nbsp;/&nbsp;place</small></span>
+              <span class="sw"><input type="checkbox" id="opt-heat"><span></span></span>
+            </label>
           </div>
-        </div></div>
+          <p class="pay-note">Inclinaison électrique et recharge USB-C incluses, réglables depuis l’accoudoir.</p>
+
+          <div class="pay-section">Snacks &amp; boissons</div>
+          <div class="snacks" id="pay-extras"></div>
+          <div class="fold" id="deliv-fold"><div class="fold-in">
+            <div class="deliv" role="radiogroup" aria-label="Mode de retrait">
+              <label><input type="radio" name="deliv" value="seat" checked><span>Livré à la place</span></label>
+              <label><input type="radio" name="deliv" value="counter"><span>Retrait au comptoir</span></label>
+            </div>
+          </div></div>
         </div>
 
-        <button class="btn pay-btn" id="pay-confirm">
-          <span class="pb-label">Payer</span>
-          <span class="pb-spin"></span>
-          <svg class="pb-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
-        </button>
-        <p class="pay-foot">Paiement sécurisé · aucun frais de réservation</p>
+        <!-- deux facons de payer, comme sur un terminal -->
+        <div class="pay-actions">
+          <div class="pay-due" aria-hidden="true"><span id="pay-due-label">À payer</span><b id="pay-due"></b></div>
+          <button class="pay-btn card" id="pay-confirm" aria-label="Payer par carte">
+            <span class="pb-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>Carte</span>
+            <span class="pb-spin"></span>
+            <svg class="pb-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
+          </button>
+          <button class="pay-btn apple" id="pay-apple" aria-label="Payer avec Apple Pay">
+            <span class="pb-label"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.7zM14.2 5.8c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z"/></svg>Pay</span>
+            <span class="pb-spin"></span>
+            <svg class="pb-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
+          </button>
+        </div>
+        <div class="pay-foot">
+          <span class="nets" aria-label="Visa, American Express, Mastercard acceptées"><i>VISA</i><i class="amex">AMEX</i><i class="mc"><b></b><b></b></i></span>
+          <span>Paiement sécurisé · sans frais de réservation</span>
+        </div>
       </div>
 
       <!-- billets -->
       <div class="done">
         <div class="done-badge"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>
-        <h2>C'est réservé.</h2>
-        <p id="done-sub">Bonne séance. Présentez ce billet à l'entrée.</p>
+        <h2 id="done-title" tabindex="-1">C'est réservé.</h2>
+        <p id="done-sub" role="status"></p>
 
         <div class="tk-stack" id="tk-stack"></div>
-        <div class="tk-caption" id="tk-caption"></div>
+        <div class="tk-caption" id="tk-caption" aria-live="polite"></div>
 
         <div class="done-actions">
-          <button class="btn wallet-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M15 15h3"/></svg>Ajouter au Wallet</button>
+          <button class="btn wallet-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M15 15h3"/></svg>Ajouter à Apple Wallet</button>
           <button class="btn primary" id="modal-close">Terminé</button>
         </div>
       </div>
