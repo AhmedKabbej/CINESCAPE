@@ -43,7 +43,6 @@ const FAN_CENTER = new THREE.Vector3(0, 0, -14); // centre des rangees en arc
 const POVS = {
   overview: { pos: new THREE.Vector3(5.6, 7.9, 7.6), target: new THREE.Vector3(-0.6, 2.4, -7.5), fov: 58 },
   top: { pos: new THREE.Vector3(0, 33, 0.5), target: new THREE.Vector3(0, 0, -0.8), fov: 45 },
-  side: { pos: new THREE.Vector3(-8.2, 5.6, 2.5), target: new THREE.Vector3(5, 3.2, -9), fov: 60 },
   stage: { pos: new THREE.Vector3(0, 2.4, -9.2), target: new THREE.Vector3(0, 4.2, 6), fov: 64 },
 };
 

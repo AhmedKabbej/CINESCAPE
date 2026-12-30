@@ -180,7 +180,62 @@ body.plan #scene { filter: blur(18px) brightness(.4) saturate(.9); transform: sc
   display: flex; flex-direction: column; transform: translateY(110%); transition: transform .6s var(--ease), opacity .4s;
 }
 .modal.on .pay-sheet { transform: none; }
-.modal[data-step="done"] .pay-sheet { display: none; }
+.modal[data-step="done"] .pay-sheet, .modal[data-step="info"] .pay-sheet { display: none; }
+
+/* etape coordonnees : meme feuille que le paiement (fond, arrondis, entree par le bas) */
+.info-sheet {
+  max-height: calc(100dvh - var(--steps-h) - 10px); overflow-y: auto; scrollbar-width: none; width: 100%; max-width: 420px;
+  background: var(--s1); border-radius: 38px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -20px 80px rgba(0,0,0,.6), inset 0 .5px 0 rgba(255,255,255,.08);
+  display: flex; flex-direction: column; transform: translateY(110%); transition: transform .6s var(--ease);
+}
+.modal.on .info-sheet { transform: none; }
+.modal:not([data-step="info"]) .info-sheet { display: none; }
+.info-sheet > * { flex-shrink: 0; }
+/* passage d'une feuille a l'autre */
+.swap { animation: swapIn .45s var(--ease); }
+@keyframes swapIn { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+.info-title { margin: 18px 4px 0; font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; }
+.info-lead { margin: 6px 4px 0; color: var(--muted); font-size: 15px; letter-spacing: -.01em; }
+.info-recap { align-self: flex-start; margin: 14px 4px 16px; padding: 6px 12px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* champs facon reglages iOS : libelle au dessus, saisie dessous, filets entre les lignes */
+.fields .f-two { display: grid; grid-template-columns: 1fr 1fr; }
+.fields .f-two .field + .field { box-shadow: inset .5px 0 0 rgba(255,255,255,.1); }
+.field { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 9px; cursor: text; transition: background .2s; }
+.field:focus-within { background: rgba(255,255,255,.035); }
+.field span { color: var(--muted); font-size: 12px; font-weight: 500; transition: color .2s; }
+.field em { font-style: normal; opacity: .7; font-weight: 400; }
+.field input { width: 100%; min-width: 0; border: 0; padding: 0; background: none; color: var(--text); font: inherit; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; outline: none; caret-color: var(--amber); }
+.field:focus-within span { color: var(--amber); }
+.field.bad span { color: #ff453a; }
+.field.bad { background: rgba(255,69,58,.07); }
+.field input:-webkit-autofill { -webkit-text-fill-color: var(--text); transition: background-color 9999s; }
+.f-err { margin: 8px 6px 6px; color: #ff6961; font-size: 13px; line-height: 1.35; }
+.f-err:empty { margin: 4px 0; }
+.info-sheet .info-next { width: 100%; flex: none; margin-top: 18px; }
+.info-legal { margin: 12px 10px 0; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: center; }
+#pay-contact:hover { background: rgba(255,255,255,.03); }
+#pay-contact:focus-visible { outline-offset: -2px; border-radius: var(--r-lg); }
+#pay-contact .pr-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* une seule feuille pour deux etapes :
+   opts = tarifs, fauteuil, snacks + "Continuer" ; pay = recap, coordonnees, 3 fois et boutons de paiement */
+.modal[data-step="opts"] #pay-contact, .modal[data-step="opts"] .pay-group:has(#opt-split) { display: none; }
+.modal[data-step="opts"] .pay-btn, .modal[data-step="opts"] .pay-foot { display: none; }
+.modal:not([data-step="opts"]) .pay-next { display: none; }
+.modal[data-step="pay"] .pay-opts { display: none; }
+.pay-actions .pay-next { grid-column: 1 / -1; width: 100%; flex: none; height: 56px; font-size: 17px; }
+
+/* tarifs */
+.tarif { min-height: 60px; }
+.tarif .t-price { font-style: normal; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.tarif.on .t-price { color: var(--amber); }
+.tarif .stepper { flex-shrink: 0; }
+.tarif .stepper output { min-width: 28px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tarif .stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.t-adult { flex-shrink: 0; min-width: 48px; padding-right: 8px; text-align: right; font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tarif.on .t-adult { color: var(--text); }
 .pay-sheet > *, .pay-main > *, .pay-opts > * { flex-shrink: 0; }
 .pay-main, .pay-opts { display: flex; flex-direction: column; gap: 10px; padding: 0 16px; }
 .pay-opts { gap: 0; }
@@ -342,6 +397,7 @@ label.pay-row .pr-txt b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .modal.on .pay-sheet.leaving { animation: none; }
   .done > .tk-stack { animation-name: rise; }
+  .swap { animation: none; }
 }
 
 /* mobile : les boutons de paiement restent collés en bas de la feuille */
@@ -349,7 +405,16 @@ label.pay-row .pr-txt b { font-weight: 600; }
 
 /* pc : la colonne gauche (montant, recap, boutons) ne bouge pas, seules les options defilent */
 @media (min-width: 900px) {
-  .modal[data-step="pay"] { align-items: center; padding: var(--steps-h) 24px 24px; }
+  .modal[data-step="pay"], .modal[data-step="opts"], .modal[data-step="info"] { align-items: center; padding: var(--steps-h) 24px 24px; }
+  /* paiement final : une seule colonne (les options sont derriere) */
+  .modal[data-step="pay"] .pay-sheet { max-width: 420px; height: auto; max-height: calc(100dvh - var(--steps-h) - 24px); grid-template-columns: 1fr; grid-template-areas: "hero" "main" "btn" "foot"; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .modal[data-step="pay"] .pay-hero { margin: 10px 10px 12px; }
+  .modal[data-step="pay"] .pay-main, .modal[data-step="pay"] .pay-actions, .modal[data-step="pay"] .pay-foot { padding-right: 26px; }
+  .modal[data-step="opts"] .pay-main { padding-bottom: 12px; }
+  /* pas de pied de page a cette etape : le bouton garde la meme marge que les bords de la feuille */
+  .modal[data-step="opts"] .pay-actions { padding-bottom: 26px; }
+  .info-sheet { max-width: 460px; padding: 16px 26px 26px; transform: perspective(1400px) translateY(40px) rotateX(-8deg) scale(.96); opacity: 0; transition: transform .6s var(--ease), opacity .4s; }
+  .modal.on .info-sheet { opacity: 1; }
   .pay-sheet { max-width: 900px; height: min(760px, calc(100dvh - var(--steps-h) - 24px)); max-height: none; overflow: hidden; padding: 0; display: grid; grid-template-columns: 380px 1fr; grid-template-areas: "hero opts" "main opts" "btn opts" "foot opts"; grid-template-rows: auto minmax(0, 1fr) auto auto; transform: perspective(1400px) translateY(40px) rotateX(-8deg) scale(.96); opacity: 0; }
   .modal.on .pay-sheet { opacity: 1; }
   .pay-hero { grid-area: hero; margin: 10px 0 12px 10px; border-radius: 30px; padding-bottom: 24px; }
@@ -388,8 +453,10 @@ label.pay-row .pr-txt b { font-weight: 600; }
 /* billet facon pass Apple Wallet : une seule carte, en-tete ambre, le QR code au centre */
 .tk { --acc: var(--amber); --tk-bg: var(--s1); --mono: ui-monospace, "SF Mono", Menlo, monospace;
   grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; text-align: left; color: var(--text);
-  background: var(--tk-bg); border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1);
-  transition: transform .6s var(--spring), opacity .4s, filter .5s; transform-origin: 50% 80%; }
+  background: var(--tk-bg); border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1), 0 16px 28px rgba(0,0,0,.5);
+  transition: transform .55s cubic-bezier(.32,.72,0,1), opacity .4s; transform-origin: 50% 80%; will-change: transform; }
+/* voile des billets derriere (--dim), anime en opacite : pas de filtre a recalculer a chaque image */
+.tk::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: #000; opacity: var(--dim, 0); transition: opacity .45s ease; pointer-events: none; }
 .tk.vip { --acc: var(--vip); }
 .tk small { display: block; font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; }
 .tk-top { position: relative; }

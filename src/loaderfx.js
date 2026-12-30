@@ -3,7 +3,7 @@
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
 const FRAG = `
 precision highp float;
-uniform vec2 uRes; uniform float uT; uniform float uOn;
+uniform vec2 uRes; uniform vec4 uBox; uniform float uT; uniform float uOn;
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 q){ vec3 a = fract(vec3(q.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 float vn(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
@@ -33,12 +33,10 @@ float dust(vec2 p, float scale, float seed, float size){
   return (1.0 - smoothstep(rad * 0.25, rad, length(f - o))) * tw * tw;
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy / uRes; uv.y = 1.0 - uv.y;
-  // cadrage "cover" 16:9, pour coller a la video
-  float asp = uRes.x / uRes.y, ref = 16.0 / 9.0;
-  vec2 c = uv - 0.5;
-  if (asp > ref) c.y *= ref / asp; else c.x *= asp / ref;
-  vec2 st = c + 0.5; vec2 p = vec2(st.x * ref, st.y);
+  // meme cadrage que la video (uBox = sa boite a l'ecran, en px du canvas, origine en haut a gauche)
+  float ref = 16.0 / 9.0;
+  vec2 st = (vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) - uBox.xy) / uBox.zw;
+  vec2 p = vec2(st.x * ref, st.y);
   float fr = floor(uT * 24.0);
 
   float lamp = 0.965 + 0.035 * h1(floor(uT * 12.0));   // la lampe tremble un tout petit peu
@@ -67,7 +65,7 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createLoaderFx(canvas, { still = false } = {}) {
+export function createLoaderFx(canvas, { still = false, frame } = {}) {
   const none = { power() {}, stop() {} };
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
   if (!gl) return none;
@@ -90,7 +88,7 @@ export function createLoaderFx(canvas, { still = false } = {}) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(prog, n);
-  const uRes = u('uRes'), uT = u('uT'), uOn = u('uOn');
+  const uRes = u('uRes'), uBox = u('uBox'), uT = u('uT'), uOn = u('uOn');
 
   let raf = 0, last = -1, on = 0;
   const t0 = performance.now();
@@ -100,6 +98,9 @@ export function createLoaderFx(canvas, { still = false } = {}) {
     canvas.width = Math.round(innerWidth * k);
     canvas.height = Math.round(innerHeight * k);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    // boite de la video (sinon plein ecran) ; offset* ignore le zoom de l'ouverture
+    const b = frame?.offsetWidth ? [frame.offsetLeft, frame.offsetTop, frame.offsetWidth, frame.offsetHeight] : [0, 0, innerWidth, innerHeight];
+    gl.uniform4f(uBox, ...b.map((v) => v * k));
     last = -1;
   }
   function draw(now) {

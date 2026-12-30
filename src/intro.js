@@ -39,6 +39,7 @@ export function createIntro({ onReveal, onSkip, onDone, timeoutMs = 45000 }) {
   root.innerHTML = `
     <div class="set">
       <video class="set-video" src="/loader/bg_loop.mp4" poster="/loader/bg_poster.jpg" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video class="set-reel" src="/loader/bg_loop.mp4" poster="/loader/bg_poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
       <video class="set-lens" src="/loader/lens_open.mp4" poster="/loader/lens_poster.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
       <canvas class="set-fx" aria-hidden="true"></canvas>
     </div>
@@ -69,10 +70,14 @@ export function createIntro({ onReveal, onSkip, onDone, timeoutMs = 45000 }) {
   // --- plateau : video rendue dans Blender (blender-brief/) + effets en code ---
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const video = $('.set-video');
+  // telephone : 2e copie du plateau, recadree sur la bobine (voir .set-reel) ; ailleurs elle reste cachee et ne charge rien
+  const reel = getComputedStyle($('.set-reel')).display !== 'none' ? $('.set-reel') : null;
+  reel?.setAttribute('preload', 'auto');
   const lensVideo = $('.set-lens');
   video.muted = lensVideo.muted = true; // sinon la lecture est refusee
-  if (!reduce) video.play().catch(() => {}); // refuse : le poster reste affiche
-  const fx = createLoaderFx($('.set-fx'), { still: reduce });
+  if (reel) reel.muted = true;
+  if (!reduce) [video, reel].forEach((v) => v?.play().catch(() => {})); // refuse : le poster reste affiche
+  const fx = createLoaderFx($('.set-fx'), { still: reduce, frame: video });
 
   // --- barre de chargement ---
   let real = 0, realShown = 0, isReady = false, skipWanted = false, finished = false, failed = false;
@@ -122,7 +127,9 @@ export function createIntro({ onReveal, onSkip, onDone, timeoutMs = 45000 }) {
   tl.to('.load', { opacity: 0, scale: 0.97, duration: 0.55, ease: 'power2.in' }, 'wait+=0.01')
     .to(lamp, { v: 0.7, duration: 0.9, ease: 'power2.inOut' }, 'wait+=0.1')
     .to('.set-lens', { opacity: 1, duration: 1, ease: 'power2.inOut' }, 'wait+=0.25')
-    .call(() => video.pause(), null, 'wait+=1.3');
+    // la bobine (copie telephone) part avec le plateau, sinon elle passe par le bord fondu de l'objectif
+    .to(reel || {}, { opacity: 0, duration: 1, ease: 'power2.inOut' }, 'wait+=0.25')
+    .call(() => { video.pause(); reel?.pause(); }, null, 'wait+=1.3');
 
   // acte 2 : CINE (objectif 3D) SCAPE
   tl.addLabel('final', 'wait+=0.85');
@@ -136,15 +143,15 @@ export function createIntro({ onReveal, onSkip, onDone, timeoutMs = 45000 }) {
 
   function stopSet() {
     video.pause();
+    reel?.pause();
     lensVideo.pause();
     fx.stop();
   }
 
-  // centre de l'objectif a l'ecran (la video est cadree en "cover")
+  // centre de l'objectif a l'ecran, lu sur la boite de la video (offset* ignore le zoom en cours)
   function lensAt() {
-    const k = Math.max(innerWidth / 1920, innerHeight / 1080);
-    const shift = parseFloat(getComputedStyle(root).getPropertyValue('--shift')) || 0; // recentre en portrait
-    return { k, x: innerWidth / 2 + (LENS.x - 960 + shift) * k, y: innerHeight / 2 + (LENS.y - 540) * k };
+    const k = lensVideo.offsetWidth / 1920;
+    return { k, x: lensVideo.offsetLeft + LENS.x * k, y: lensVideo.offsetTop + LENS.y * k };
   }
 
   function startIris() {

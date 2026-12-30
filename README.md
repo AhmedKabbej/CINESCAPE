@@ -4,6 +4,17 @@
 
 Projet front : une salle de cinéma modélisée dans Blender (éclairage baké avec Cycles) et affichée en temps réel avec Three.js. On peut choisir ses places sur un plan 2D ou directement dans la salle en 3D, puis payer et récupérer ses billets.
 
+## Le concept
+
+**Offrir une expérience premium aux spectateurs Pathé, du début de la réservation jusqu'au début du film.**
+
+Aujourd'hui, réserver une place de cinéma revient à cocher des cases sur une grille. CINESCAPE remplace cette grille par un site immersif : on entre dans la salle avant même d'y être, on voit l'écran depuis son propre fauteuil, on choisit son confort (siège chauffant, snacks livrés à sa place) et on repart avec des billets soignés.
+
+- **Pathé** : le cinéma, la salle et la séance. C'est la marque que voit le spectateur.
+- **CINESCAPE** : la technologie qui fait tourner l'expérience (rendu 3D temps réel, parcours de réservation, billetterie). Le site est *powered by CINESCAPE*.
+
+> Projet personnel et concept de démonstration : il n'est ni affilié à Pathé, ni validé par l'enseigne. Les marques citées appartiennent à leurs propriétaires.
+
 ## Lancer le projet
 
 ```bash
@@ -67,12 +78,24 @@ Ce qu'il reste à faire pour une vraie mise en place :
   </tr>
 </table>
 
-## Crédits / inspiration
+## Crédits
 
-Le projet est inspiré d'un concept de réservation de places de cinéma immersive, une collab entre :
+**Conception, design, 3D et développement** : Ahmed Kebbaj ([GitHub](https://github.com/AhmedKabbej)), créateur de la techno CINESCAPE.
+
+### Inspirations
+
+Le projet part d'un concept de réservation de places de cinéma immersive, une collab entre :
 
 - **Charles Postiaux** pour l'animation de l'UI : [LinkedIn](https://www.linkedin.com/in/charles-postiaux/?locale=fr)
 - **Sabbir Ahamed**, product designer (UX, fintech, SaaS) : [LinkedIn](https://www.linkedin.com/in/sabbir-ahamed-10r/)
+
+### Outils et librairies
+
+- [Blender](https://www.blender.org/) + Cycles : modélisation de la salle et éclairage baké
+- [Three.js](https://threejs.org/) : rendu 3D temps réel
+- [GSAP](https://gsap.com/) : animations de l'intro et de l'interface
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) : QR codes des billets
+- [Vite](https://vite.dev/) : serveur de dev et build
 
 ## Modèle Blender
 

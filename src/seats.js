@@ -1,5 +1,13 @@
 // donnees des places + logique de selection
-export const PRICES = { standard: 12, vip: 15 };
+// tarifs par personne (comme en caisse) ; la loge VIP ajoute un supplement par place
+export const TARIFS = [
+  { id: 'adulte', name: 'Adulte', note: 'Plein tarif', price: 9.9 },
+  { id: 'etudiant', name: 'Étudiant', note: 'Carte étudiante demandée à l’entrée', price: 7.5 },
+  { id: 'senior', name: 'Senior', note: 'Plus de 60 ans, sur justificatif', price: 7.9 },
+  { id: 'enfant', name: 'Enfant', note: 'Moins de 14 ans', price: 5.9 },
+];
+export const VIP_EXTRA = 3;
+export const PRICES = { standard: TARIFS[0].price, vip: TARIFS[0].price + VIP_EXTRA };
 
 function rng(seed) {
   let s = seed >>> 0;

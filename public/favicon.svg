@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- objectif Cinescape : bronze et ambre, comme l'intro -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="58%" r="70%"><stop offset="0" stop-color="#2b1708"/><stop offset="1" stop-color="#0b0704"/></radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c27e"/><stop offset=".55" stop-color="#b9792f"/><stop offset="1" stop-color="#6b3f14"/></linearGradient>
+    <radialGradient id="iris" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#d9a061"/><stop offset=".6" stop-color="#8f5a24"/><stop offset="1" stop-color="#4a2a0e"/></radialGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="146"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#7a4a1b" stroke-width="14" stroke-dasharray="7 6.5"/>
+  <circle cx="256" cy="256" r="190" fill="#140b05" stroke="url(#ring)" stroke-width="18"/>
+  <circle cx="256" cy="256" r="160" fill="none" stroke="#ff9f0a" stroke-opacity=".35" stroke-width="3"/>
+  <circle cx="256" cy="256" r="146" fill="url(#iris)"/>
+  <g clip-path="url(#disc)" stroke="#2a170a" stroke-width="9" stroke-linecap="round"><path d="M304.3 243.1L323.5 462.2"/><path d="M291.4 291.4L111.1 417.5"/><path d="M243.1 304.3L43.7 211.3"/><path d="M207.7 268.9L188.5 49.8"/><path d="M220.6 220.6L400.9 94.5"/><path d="M268.9 207.7L468.3 300.7"/></g>
+  <polygon points="304.3,243.1 291.4,291.4 243.1,304.3 207.7,268.9 220.6,220.6 268.9,207.7" fill="#0b0704"/>
+  <ellipse cx="200" cy="196" rx="19" ry="15" fill="#f8dcb0" opacity=".8"/>
+  <circle cx="318" cy="318" r="9" fill="#f8dcb0" opacity=".55"/>
+</svg>

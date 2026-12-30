@@ -4,7 +4,7 @@
 */
 .intro { /* --o = ambre (logo Pathe + LED de la salle), seul accent de l intro */
   /* --px = 1 px de la video 1920x1080 une fois cadree a l'ecran */
-  --px: max(100vw / 1920, 100vh / 1080); --shift: 0;
+  --px: max(100vw / 1920, 100vh / 1080); --shift: 0; --bgshift: 0; --vy: 50%; /* --vy = centre vertical de la video */
   --ir: 0px; --ix: 50%; --iy: 50%;
   --o: #ff9f0a; --ink: #f5f5f7; --grey: #86868b; --dim: #2c2c2e; --line: rgba(255,255,255,.055);
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
@@ -28,12 +28,12 @@ body.intro .app, body.cine .app { opacity: 0; pointer-events: none; }
 .act { position: absolute; inset: 0; pointer-events: none; }
 
 /* acte 1 : plateau */
-.set { position: absolute; inset: 0; background: #0a0705 url("/loader/bg_poster.jpg") center / cover no-repeat; }
-.set-video, .set-lens, .set-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
-.set-video, .set-lens { object-fit: cover; }
-.set-fx { mix-blend-mode: screen; }
-/* decalage en portrait fait dans l'image (object-position) : la boite reste plein ecran, pas de bande sur le cote */
-.set-lens { opacity: 0; object-position: calc(50% + var(--shift) * var(--px)) 50%; }
+.set { position: absolute; inset: 0; background: #0b0704; }
+.set-fx { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
+/* boite 16:9 exacte (1920 x 1080 en --px) ; --shift recentre l'objectif, --bgshift cadre le plateau (en px video) */
+.set-video, .set-lens { position: absolute; top: var(--vy); left: 50%; width: calc(1920 * var(--px)); height: calc(1080 * var(--px)); margin: calc(-540 * var(--px)) 0 0 calc((var(--bgshift) - 960) * var(--px)); object-fit: cover; }
+.set-lens { opacity: 0; margin-left: calc((var(--shift) - 960) * var(--px)); }
+.set-reel { display: none; }
 
 /* logo, texte et barre : memes places que la reference 16:9 */
 .load { position: absolute; inset: 0; --w: min(52vh, max(29.5vw, min(420px, 66vw))); }
@@ -67,11 +67,40 @@ body.intro .app, body.cine .app { opacity: 0; pointer-events: none; }
 
 /* ecran vertical : objectif recentre, titre dessous */
 @media (max-aspect-ratio: 1/1) {
-  .intro { --shift: 67; }
-  .i-skip { right: 16px; bottom: calc(42px + env(safe-area-inset-bottom)); }
-  .final { --cx: 50%; }
-  .final-word { top: calc(50% + 235 * var(--px)); font-size: 17vw; }
+  /* moins zoome qu'en "cover" : on garde un bout de la bobine et de la pellicule.
+     au dessus / en dessous : meme mur (#0b0704) et meme sol (#020202) que la video, bords fondus */
+  .intro { --shift: 67; --px: min(100vh / 1080, 100vw / 1320); }
+  .set { background: linear-gradient(#0b0704 calc(var(--vy) + 330 * var(--px)), #020202 calc(var(--vy) + 345 * var(--px))); }
+  .set-video, .set-lens {
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
+            mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
+  }
+  .i-skip { right: 16px; bottom: calc(42px + env(safe-area-inset-bottom)); }  .final { --cx: 50%; }
+  /* sous l'objectif (bas de l'objectif = --vy + 138 px video) */
+  .final-word { top: calc(var(--vy) + 138 * var(--px) + 40px + 8.5vw); font-size: 17vw; }
   .w-l { right: calc(50% + .3em); }
   .w-r { left: calc(50% - .3em); }
-  .final-sub { top: calc(50% + 235 * var(--px) + 13vw); }
+  .final-sub { top: calc(var(--vy) + 138 * var(--px) + 40px + 21.5vw); }
+}
+
+/* telephone : la pellicule en vedette, en haut a droite.
+   plateau cadre sur la droite de la video (la pellicule sort de l'ecran a droite),
+   les deux videos au meme zoom et a la meme hauteur : le sol ne saute pas au fondu vers l'objectif */
+@media (max-aspect-ratio: 1/1) and (max-width: 599px) {
+  .intro { --px: min(100vw / 867, 100vh / 1080); --bgshift: -526; --vy: calc(7vh + 540 * var(--px)); }
+  .set-video, .set-lens {
+    -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 84%, transparent);
+            mask-image: linear-gradient(transparent, #000 6%, #000 84%, transparent);
+  }
+  /* la bobine (coin haut gauche de la video) remise en haut a gauche de l'ecran, en miroir de la pellicule.
+     meme zoom, meme hauteur que le plateau ; fondue en cercle autour de la bobine sur le mur */
+  .set-reel {
+    display: block; position: absolute; left: 0; top: var(--vy);
+    width: calc(1920 * var(--px)); height: calc(1080 * var(--px)); margin-top: calc(-540 * var(--px)); object-fit: cover;
+    /* ellipse autour de la bobine x fondu en haut (la bobine est coupee par le haut de la video) */
+    --m: radial-gradient(ellipse calc(470 * var(--px)) calc(330 * var(--px)) at calc(60 * var(--px)) calc(290 * var(--px)), #000 80%, transparent),
+         linear-gradient(transparent, #000 12%);
+    -webkit-mask-image: var(--m); -webkit-mask-composite: source-in;
+            mask-image: var(--m); mask-composite: intersect;
+  }
 }

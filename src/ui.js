@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { PRICES } from './seats.js';
+import { PRICES, TARIFS, VIP_EXTRA } from './seats.js';
 import { SHOW } from './show.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +24,7 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   let seatEls = new Map();
   let hoverBlock = [];
   const touch = matchMedia('(hover: none)').matches;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   // ----- infos seance -----
   $('show-title').textContent = SHOW.title;
@@ -38,15 +39,15 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   // ----- etapes -----
   function setStep(i, partial = false) {
     const steps = $('steps');
-    // 0 = places, 1 = paiement, 2 = fini
-    const complete = i >= 2;
+    // 0 = places, 1 = options, 2 = coordonnees, 3 = paiement, 4 = fini
+    const complete = i >= 4;
     steps.classList.toggle('complete', complete);
     steps.querySelectorAll('[data-s]').forEach((el) => {
       const k = +el.dataset.s;
       el.className = complete || k < i ? 'past' : k === i ? 'cur' : ''; // pas "done" car .done est deja utilise
       if (k === i && !complete) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     });
-    $('steps-fill').style.width = `${complete ? 100 : i === 0 ? (partial ? 30 : 10) : (partial ? 88 : 62)}%`;
+    $('steps-fill').style.width = `${complete ? 100 : [partial ? 18 : 6, 36, 60, partial ? 95 : 84][i]}%`;
   }
 
   // ----- toast -----
@@ -291,7 +292,8 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   $('tk-plus').onclick = () => changeTickets(1);
 
   $('btn-toggle').onclick = () => {
-    if (mode === 'plan') onPreview(store.selected().length ? 'seat' : 'overview');
+    // sur telephone on arrive en Plan 3D : la vue de dessus est la plus lisible sur un petit ecran
+    if (mode === 'plan') onPreview(matchMedia('(max-width: 599px)').matches ? 'top' : store.selected().length ? 'seat' : 'overview');
     else onPlan();
   };
 
@@ -351,7 +353,8 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
       setFold(el.querySelector('.s-fold'), n > 0);
       el.querySelector('.s-count').textContent = n ? `×${n}` : '';
       el.querySelector('output').textContent = n;
-      el.querySelector('.s-price').textContent = fmt(x.price * Math.max(1, n));
+      // toujours le prix unitaire, multiplie par la quantite si plus d'un
+      el.querySelector('.s-price').textContent = n > 1 ? `${n} × ${fmt(x.price)}` : fmt(x.price);
       el.querySelector('[data-act="inc"]').disabled = n >= MAX_QTY;
     }
   }
@@ -420,6 +423,46 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   }
   const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 
+  // ----- tarifs -----
+  // on choisit combien de places a chaque tarif reduit, le reste est en plein tarif (adulte)
+  const tq = Object.fromEntries(TARIFS.map((t) => [t.id, 0]));
+  const adults = () => pending.sel.length - TARIFS.slice(1).reduce((a, t) => a + tq[t.id], 0);
+  const tarifsEl = $('tarifs');
+  tarifsEl.innerHTML = TARIFS.map((t, i) => `
+    <div class="pay-row tarif" data-t="${t.id}">
+      <span class="pr-txt"><b>${t.name} <i class="t-price">${fmt(t.price)}</i></b><small>${t.note}</small></span>
+      ${i ? `<span class="stepper" role="group" aria-label="Places au tarif ${t.name}">
+        <button data-act="dec" aria-label="Une place ${t.name} en moins">−</button>
+        <output aria-live="polite">0</output>
+        <button data-act="inc" aria-label="Une place ${t.name} en plus">+</button>
+      </span>` : `<output class="t-adult" aria-live="polite">0</output>`}
+    </div>`).join('');
+  function paintTarifs() {
+    const free = adults();
+    TARIFS.forEach((t, i) => {
+      const row = tarifsEl.querySelector(`[data-t="${t.id}"]`);
+      const n = i ? tq[t.id] : free;
+      row.querySelector('output').textContent = i ? n : `× ${n}`;
+      row.classList.toggle('on', n > 0);
+      if (!i) return;
+      row.querySelector('[data-act="dec"]').disabled = n === 0;
+      row.querySelector('[data-act="inc"]').disabled = free === 0; // plus de place adulte a convertir
+    });
+    const vip = pending.sel.filter((s) => s.tier === 'vip').length;
+    $('tarif-note').textContent = `Les tarifs réduits sont contrôlés à l’entrée.${vip ? ` Loge VIP : +${fmt(VIP_EXTRA)} par place.` : ''}`;
+  }
+  tarifsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || !pending) return;
+    const id = b.closest('.tarif').dataset.t;
+    if (b.dataset.act === 'inc' && adults() > 0) tq[id]++;
+    if (b.dataset.act === 'dec' && tq[id] > 0) tq[id]--;
+    paintTarifs();
+    refreshPay();
+  });
+  // tarif de chaque billet, dans l'ordre des places (adultes d'abord)
+  const tarifList = () => TARIFS.flatMap((t, i) => Array(i ? tq[t.id] : adults()).fill(t));
+
   // recap depliable
   $('order-toggle').onclick = () => {
     const open = !$('order-more').classList.contains('open');
@@ -432,16 +475,19 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   function refreshPay() {
     if (!pending) return;
     const ex = chosenExtras();
-    const seats = pending.seatTotal;
-    const snacks = exTotal(ex);
     const n = pending.sel.length;
+    const vipN = pending.sel.filter((s) => s.tier === 'vip').length;
+    const tl = tarifList();
+    const seats = tl.reduce((a, t) => a + t.price, 0) + vipN * VIP_EXTRA;
+    const snacks = exTotal(ex);
     const comf = comfortPerSeat() * n;
     pending.total = seats + snacks + comf;
     setFold($('deliv-fold'), ex.length > 0);
 
     // detail de la commande
     const lines = [
-      [pending.seatDetail, seats],
+      ...TARIFS.map((t, i) => { const k = i ? tq[t.id] : adults(); return k && [`${k} × ${t.name} · ${fmt(t.price)}`, k * t.price]; }),
+      vipN && [`Supplément loge VIP · ${vipN} × ${fmt(VIP_EXTRA)}`, vipN * VIP_EXTRA],
       comf && [`Siège chauffant · ${n} × ${fmt(HEAT_PRICE)}`, comf],
       ...ex.map((x) => [`${x.qty} × ${x.line}`, x.price * x.qty]),
       ['Frais de réservation', 0],
@@ -462,6 +508,8 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
     countTo($('pay-amount'), today);
     $('pay-due-label').textContent = splitOn() ? "À payer aujourd'hui" : 'Total à payer';
     $('pay-due').textContent = fmt(today);
+    $('opts-next').textContent = `Continuer · ${fmt(pending.total)}`;
+    $('info-recap').textContent = `${SHOW.title} · ${SHOW.dayShort} · ${SHOW.time} · ${n} place${n > 1 ? 's' : ''} · ${fmt(pending.total)}`;
     payBtns.forEach((b) => b.setAttribute('aria-label', `${b === payBtns[0] ? 'Payer par carte' : 'Payer avec Apple Pay'} · ${fmt(today)}`));
   }
 
@@ -477,14 +525,14 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   }
 
   // html d'un billet
-  function ticketHTML(seat, i, n, ex, code) {
+  function ticketHTML(seat, i, n, ex, code, tarif = TARIFS[0]) {
     const vip = seat.tier === 'vip';
     const id = `${code}-${seat.row}${seat.number}`;
     // prix du billet = place + option ; les snacks (toute la commande) sont notes une seule fois, sur le 1er billet
-    const base = PRICES[vip ? 'vip' : 'standard'];
+    const base = tarif.price + (vip ? VIP_EXTRA : 0);
     const heat = comfortPerSeat();
     const price = base + heat;
-    const breakdown = [`Place ${fmt(base)}`, heat && `Chauffant ${fmt(heat)}`].filter(Boolean).join(' + ');
+    const breakdown = [`${tarif.name} ${fmt(tarif.price)}`, vip && `VIP ${fmt(VIP_EXTRA)}`, heat && `Chauffant ${fmt(heat)}`].filter(Boolean).join(' + ');
     const snacksHere = ex.length && i === 0;
     const pad = (v) => String(v).padStart(2, '0');
     const zone = vip ? 'Loge VIP' : 'Parterre';
@@ -498,13 +546,13 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
         </div>
         <div class="tk-head">
           <div class="tk-title">${SHOW.title}</div>
-          <div class="tk-sub">${SHOW.dayLong} · ${SHOW.time}</div>
+          <div class="tk-sub">${SHOW.dayLong} · ${SHOW.time}${contact ? ` · ${esc(`${contact.first} ${contact.last}`)}` : ''}</div>
         </div>
         <div class="tk-fields">
           <div><small>Rang</small><b>${seat.row}</b></div>
           <div><small>Place</small><b>${pad(seat.number)}</b></div>
           <div><small>Salle</small><b>${pad(SHOW.hall)}</b></div>
-          <div class="r"><small>${zone}</small><b>${fmt(price)}</b></div>
+          <div class="r"><small>${zone} · ${tarif.name}</small><b>${fmt(price)}</b></div>
         </div>
       </div>
       <div class="tk-stub">
@@ -515,7 +563,7 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
           <div><small>Fauteuil</small><span>${comfortTags()}</span></div>
           ${snacksHere ? `<div><small>Snacks</small><span class="acc">${exLabel(ex)} · ${delivery() === 'seat' ? 'livrés en salle' : 'au comptoir'} · ${fmt(exTotal(ex))}</span></div>` : ''}
           ${ex.length && i > 0 ? `<div><small>Snacks</small><span>Sur le billet 1</span></div>` : ''}
-          ${price !== base ? `<div><small>Détail</small><span>${breakdown}</span></div>` : ''}
+          ${price !== tarif.price ? `<div><small>Détail</small><span>${breakdown}</span></div>` : ''}
         </div>
       </div>
     </div>`;
@@ -524,18 +572,21 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   // pile de billets : clic = celui de devant passe derriere
   const stackEl = $('tk-stack');
   let front = 0;
-  function layoutStack(lift = false) {
+  let flying = false; // un billet est en train de passer derriere
+  // position d'un billet dans la pile (0 = devant)
+  const slot = (p) => `translateY(${p * 12}px) rotate(${p ? (p % 2 ? -1.6 : 1.4) : 0}deg) scale(${1 - p * 0.04})`;
+  // skip : billet qui vole, son z-index / assombrissement / contenu sont changes a la fin du vol
+  function layoutStack(skip = null) {
     const tks = [...stackEl.children];
     const n = tks.length;
     tks.forEach((t, i) => {
       const p = (i - front + n) % n;
-      t.style.zIndex = String(10 - p);
       t.style.opacity = p < 3 ? '1' : '0';
-      t.style.filter = `brightness(${1 - p * 0.16}) drop-shadow(0 16px 28px rgba(0,0,0,.5))`;
+      t.style.transform = slot(p);
+      if (t === skip) return;
+      t.style.zIndex = String(10 - p);
+      t.style.setProperty('--dim', String(p * 0.16)); // voile noir (opacite) plutot qu'un filtre : plus fluide
       t.classList.toggle('back', p > 0); // on cache le texte des billets derriere
-      t.style.transform = p === 0 && lift
-        ? 'translateY(-14%) rotate(-4deg) scale(1.02)'
-        : `translateY(${p * 12}px) rotate(${p ? (p % 2 ? -1.6 : 1.4) : 0}deg) scale(${1 - p * 0.04})`;
     });
     stackEl.style.paddingBottom = `${(Math.min(n, 3) - 1) * 12}px`;
     tks.forEach((t, i) => t.setAttribute('aria-hidden', String(i !== front)));
@@ -549,11 +600,36 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
       stackEl.removeAttribute('role'); stackEl.removeAttribute('tabindex'); stackEl.removeAttribute('aria-label');
     }
   }
+  // le billet de devant glisse sur le cote, passe derriere la pile et s'y range, d'un seul geste ;
+  // pendant ce temps les autres avancent d'un cran (transition css)
+  const FLY = 640;
   function nextTicket() {
-    const n = stackEl.children.length;
-    if (n < 2) return;
-    layoutStack(true);
-    setTimeout(() => { front = (front + 1) % n; layoutStack(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230);
+    const tks = [...stackEl.children];
+    const n = tks.length;
+    if (n < 2 || flying) return;
+    const out = tks[front];
+    front = (front + 1) % n;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return layoutStack();
+    flying = true;
+    const last = n - 1;
+    out.style.transition = 'none'; // c'est l'animation js qui pilote ce billet
+    layoutStack(out);
+    out.style.zIndex = '11'; // reste au-dessus pendant qu'il sort
+    out.animate([
+      { transform: slot(0), opacity: 1, easing: 'cubic-bezier(.25,.8,.35,1)' },
+      { transform: 'translate(-48%, -5%) rotate(-9deg) scale(.96)', opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.2,1)' },
+      { transform: slot(last), opacity: last < 3 ? 1 : 0 },
+    ], { duration: FLY });
+    // a mi-course, hors de la pile : il passe derriere et s'assombrit en revenant
+    setTimeout(() => {
+      out.style.zIndex = String(10 - last);
+      out.style.setProperty('--dim', String(last * 0.16));
+    }, FLY * 0.45);
+    setTimeout(() => {
+      out.classList.add('back');
+      out.style.transition = '';
+      flying = false;
+    }, FLY);
   }
   stackEl.onclick = nextTicket;
   stackEl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextTicket(); } };
@@ -561,13 +637,9 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   $('btn-book').onclick = () => {
     const sel = store.selected();
     if (!sel.length) return;
-    const vip = sel.filter((s) => s.tier === 'vip').length;
-    const std = sel.length - vip;
-    pending = {
-      sel: [...sel],
-      seatTotal: store.total(),
-      seatDetail: [std && `${std} × ${fmt(PRICES.standard)}`, vip && `${vip} × ${fmt(PRICES.vip)} VIP`].filter(Boolean).join(' + '),
-    };
+    pending = { sel: [...sel] };
+    TARIFS.forEach((t) => (tq[t.id] = 0));
+    paintTarifs();
     EXTRAS.forEach((x) => (qty[x.id] = 0));
     paintSnacks();
     $('pay-amount')._v = undefined; // pas d'anim a l'ouverture
@@ -584,15 +656,74 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
     paySheet.classList.remove('processing', 'paid', 'leaving');
     payBtns.forEach((b) => b.classList.remove('busy'));
     paySheet.scrollTop = 0;
-    modal.dataset.step = 'pay';
+    // la popup s'ouvre sur les options ; on pre-remplit deja les coordonnees (si deja saisies sur cet appareil) pour l'etape suivante
+    $('info-err').textContent = '';
+    infoForm.querySelectorAll('.field').forEach((f) => f.classList.remove('bad'));
+    Object.entries(contact || {}).forEach(([k, v]) => { const el = infoForm.elements[k]; if (el) el.type === 'checkbox' ? (el.checked = v) : (el.value = v); });
+    infoForm.scrollTop = 0;
     modal.classList.add('on');
     modal.setAttribute('aria-hidden', 'false');
     app.querySelectorAll(':scope > :not(.modal):not(.toast)').forEach((el) => (el.inert = true));
     $('scene').inert = true;
-    modal.setAttribute('aria-labelledby', 'pay-amount-label');
-    setStep(1);
-    setTimeout(() => $('pay-cancel').focus({ preventScroll: true }), 60);
+    goStep('opts', false);
   };
+
+  // ----- coordonnees -----
+  const infoForm = $('info');
+  const CONTACT_KEY = 'cinescape.contact';
+  let contact = null;
+  try { contact = JSON.parse(localStorage.getItem(CONTACT_KEY)); } catch {}
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  // etapes de la popup : opts (tarifs, fauteuil, snacks) -> info (coordonnees) -> pay (recap + paiement)
+  // opts et pay utilisent la meme feuille : en "pay" on ne garde que le recap et les boutons de paiement
+  function goStep(name, anim = true) {
+    modal.dataset.step = name;
+    const sheet = name === 'info' ? infoForm : paySheet;
+    sheet.scrollTop = 0;
+    if (anim) { sheet.classList.remove('swap'); void sheet.offsetWidth; sheet.classList.add('swap'); }
+    modal.setAttribute('aria-labelledby', name === 'info' ? 'info-title' : 'pay-amount-label');
+    setStep({ opts: 1, info: 2, pay: 3 }[name]);
+    setTimeout(() => {
+      if (name !== 'info') return $('pay-cancel').focus({ preventScroll: true });
+      const first = [...infoForm.querySelectorAll('input[required]')].find((i) => !i.value);
+      (first && !touch ? first : $('info-back')).focus({ preventScroll: true }); // sur tel, pas de clavier qui surgit
+    }, 60);
+  }
+  $('opts-next').onclick = () => goStep('info');
+
+  function checkField(input) {
+    const v = input.value.trim();
+    const ok = input.name === 'email' ? EMAIL_RE.test(v) : input.name === 'phone' ? !v || /^[+\d][\d .-]{7,}$/.test(v) : v.length > 0;
+    input.closest('.field').classList.toggle('bad', !ok);
+    input.setAttribute('aria-invalid', String(!ok));
+    return ok;
+  }
+  // on corrige l'erreur en direct une fois signalee
+  infoForm.addEventListener('input', (e) => {
+    if (e.target.closest('.field.bad')) checkField(e.target);
+    if (!infoForm.querySelector('.field.bad')) $('info-err').textContent = '';
+  });
+  infoForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inputs = [...infoForm.querySelectorAll('.field input')];
+    const bad = inputs.filter((i) => !checkField(i));
+    if (bad.length) {
+      const mail = bad.find((i) => i.name === 'email' && i.value.trim());
+      $('info-err').textContent = mail ? 'Cette adresse e-mail ne semble pas valide.' : bad.some((i) => i.name === 'phone') && bad.length === 1 ? 'Ce numéro de téléphone ne semble pas valide.' : 'Complétez les champs en rouge pour recevoir vos billets.';
+      bad[0].focus();
+      return;
+    }
+    const f = infoForm.elements;
+    const cap = (s) => s.trim().replace(/\s+/g, ' ').replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    contact = { first: cap(f.first.value), last: cap(f.last.value), email: f.email.value.trim().toLowerCase(), phone: f.phone.value.trim(), optin: f.optin.checked };
+    try { localStorage.setItem(CONTACT_KEY, JSON.stringify(contact)); } catch {}
+    $('pay-contact-name').textContent = `Billets envoyés à ${contact.first} ${contact.last}`;
+    $('pay-contact-mail').textContent = contact.email;
+    goStep('pay');
+  });
+  $('info-back').onclick = () => goStep('opts');
+  $('pay-contact').onclick = () => { if (!paySheet.classList.contains('processing')) goStep('info'); };
 
   function closeModal() {
     modal.classList.remove('on');
@@ -611,18 +742,19 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
   modal.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (modal.dataset.step === 'done') $('modal-close').click();
+      else if (modal.dataset.step === 'info') closeModal();
       else if (!paySheet.classList.contains('processing') && !paySheet.classList.contains('paid')) closeModal();
       return;
     }
     if (e.key !== 'Tab') return;
-    const scope = modal.dataset.step === 'done' ? modal.querySelector('.done') : paySheet;
+    const scope = { done: modal.querySelector('.done'), info: infoForm }[modal.dataset.step] || paySheet;
     const f = [...scope.querySelectorAll('button:not(:disabled), input, [tabindex="0"]')].filter((el) => el.offsetParent && el.tabIndex >= 0);
     if (!f.length) return;
     const [first, last] = [f[0], f[f.length - 1]];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  modal.addEventListener('click', (e) => { if (e.target === modal && modal.dataset.step === 'pay' && !paySheet.classList.contains('processing')) $('pay-cancel').onclick(); });
+  modal.addEventListener('click', (e) => { if (e.target === modal && modal.dataset.step !== 'done' && !paySheet.classList.contains('processing')) closeModal(); });
 
   const payBtns = [$('pay-confirm'), $('pay-apple')];
   payBtns.forEach((b) => (b.onclick = () => pay(b)));
@@ -630,7 +762,7 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
     if (!pending || paySheet.classList.contains('processing')) return;
     payBtns.forEach((b) => b.classList.toggle('busy', b === btn));
     paySheet.classList.add('processing');
-    setStep(1, true);
+    setStep(3, true);
     // dynamic island (mobile) : pilule -> carre avec scan du visage
     const island = $('island');
     const mobile = matchMedia('(max-width: 899px)').matches;
@@ -650,13 +782,14 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
       const ex = chosenExtras();
       const sorted = [...sel].sort((a, b) => a.number - b.number);
       const code = `CN${sel[0].row}${Date.now().toString(36).slice(-5).toUpperCase()}`;
-      stackEl.innerHTML = sorted.map((s, i) => ticketHTML(s, i, sorted.length, ex, code)).join('');
+      const tl = tarifList();
+      stackEl.innerHTML = sorted.map((s, i) => ticketHTML(s, i, sorted.length, ex, code, tl[i])).join('');
       front = 0;
       layoutStack();
       const snackNote = ex.length ? (delivery() === 'seat' ? 'Snacks livrés à votre place.' : 'Snacks à retirer au comptoir.') : '';
       const nT = sel.length;
       $('done-sub').textContent = [
-        `${nT} billet${nT > 1 ? 's' : ''} · ${fmt(pending.total)}. Présentez ${nT > 1 ? 'chaque' : 'le'} QR code à l’entrée.`,
+        `${nT} billet${nT > 1 ? 's' : ''} · ${fmt(pending.total)}, envoyé${nT > 1 ? 's' : ''} à ${contact.email}. Présentez ${nT > 1 ? 'chaque' : 'le'} QR code à l’entrée.`,
         snackNote,
       ].filter(Boolean).join(' ');
       update();
@@ -664,7 +797,7 @@ export function createUI({ store, onPreview, onPlan, onSeatsChanged, onPovSelect
       setTimeout(() => {
         modal.dataset.step = 'done';
         modal.setAttribute('aria-labelledby', 'done-title');
-        setStep(2);
+        setStep(4);
         $('done-title').focus({ preventScroll: true }); // le lecteur d'ecran annonce la confirmation
       }, 1100);
     }, 1300);
